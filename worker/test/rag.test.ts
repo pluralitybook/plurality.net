@@ -96,7 +96,7 @@ function testAi(chatDeltas: string[], chatRuns: string[] = []) {
 void test('AUDREY_MODEL @cf/... generates on the Workers AI binding instead of the stub', async () => {
   const chatRuns: string[] = []
   const env = {
-    AUDREY_MODEL: '@cf/deepseek-ai/deepseek-v4-flash-0731',
+    AUDREY_MODEL: '@cf/thinkingmachines/inkling-2-small',
     CF_AI_GATEWAY_ACCOUNT_ID: 'test-account',
     CF_AI_GATEWAY_ID: 'test-gateway',
     AI: testAi(['Plurality is about ', 'augmenting democracy [1].'], chatRuns),
@@ -113,7 +113,7 @@ void test('AUDREY_MODEL @cf/... generates on the Workers AI binding instead of t
     text,
     /\[\^1\]: \[Beyond the Default\]\(https:\/\/plurality\.net\/en\/read\/1-1\/#beyond-the-default\)/,
   )
-  assert.deepEqual(chatRuns, ['@cf/deepseek-ai/deepseek-v4-flash-0731'])
+  assert.deepEqual(chatRuns, ['@cf/thinkingmachines/inkling-2-small'])
 })
 
 void test('unset AUDREY_MODEL without gateway token still degrades to HTTP 200 retrieval excerpt', async () => {
