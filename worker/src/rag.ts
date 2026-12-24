@@ -1,4 +1,5 @@
 import {
+  citationStream,
   DEFAULT_NEMOTRON_MAX_COMPLETION_TOKENS,
   openAiChatCompletionsEventStreamToText,
   resolveAudreyAiGateway,
@@ -7,7 +8,6 @@ import {
   streamViaWorkersAiChat,
   type AudreyGatewayEnv,
 } from '@au/cf-ai-gateway'
-import { bookCitationFootnotes } from './bookCitationFootnotes'
 import { stubBookAnswer, textStream } from './stubAnswer'
 import {
   retrieveBookChunks,
@@ -20,12 +20,12 @@ type AiBinding = {
 }
 
 const LANG_INSTRUCTION: Record<string, string> = {
-  en: 'Answer in English. Cite excerpts with markdown footnote references [^1], [^2] (caret form only; do not paste URLs).',
-  zh: '請用繁體中文作答。以 [^1]、[^2] 標註引註（僅用此格式，勿貼網址）。',
-  ja: '日本語で回答してください。出典は [^1]、[^2] の形式のみ（URLは書かない）。',
-  de: 'Antworten Sie auf Deutsch. Zitieren Sie mit [^1], [^2] (nur diese Form, keine URLs).',
-  th: 'ตอบเป็นภาษาไทย อ้างอิงด้วย [^1], [^2] เท่านั้น (ไม่ใส่ URL)',
-  el: 'Απαντήστε στα ελληνικά. Παραπομπές [^1], [^2] μόνο (χωρίς URLs).',
+  en: 'Answer in English, in short paragraphs without bullet points or headings. Cite the excerpts as [1], [2] right after what they support. Do not write URLs or a list of sources: the page adds them.',
+  zh: '請用繁體中文作答，寫成簡短的段落，不要條列，也不要標題。在有依據的句子後面以 [1]、[2] 標註引註。不要寫網址，也不要列出來源清單，頁面會自動附上。',
+  ja: '日本語で、箇条書きや見出しを使わず、短い段落で回答してください。根拠のある文の直後に [1]、[2] の形で出典を示してください。URL や出典一覧は書かないでください（ページが自動で付けます）。',
+  de: 'Antworten Sie auf Deutsch in kurzen Absätzen, ohne Aufzählungen und Überschriften. Zitieren Sie die Auszüge als [1], [2] direkt nach dem, was sie belegen. Schreiben Sie keine URLs und keine Quellenliste: Die Seite ergänzt sie.',
+  th: 'ตอบเป็นภาษาไทยเป็นย่อหน้าสั้น ๆ ไม่ใช้รายการหัวข้อย่อยหรือหัวเรื่อง อ้างอิงข้อความที่ให้มาด้วย [1], [2] ต่อท้ายประโยคที่อ้างถึง ไม่ต้องเขียน URL หรือรายการแหล่งที่มา หน้าเว็บจะเพิ่มให้เอง',
+  el: 'Απαντήστε στα ελληνικά με σύντομες παραγράφους, χωρίς κουκκίδες και επικεφαλίδες. Παραπέμπετε στα αποσπάσματα ως [1], [2] αμέσως μετά από αυτό που στηρίζουν. Μη γράφετε URL ούτε κατάλογο πηγών: τα προσθέτει η σελίδα.',
 }
 
 
@@ -47,7 +47,7 @@ function buildMessages(
   const cite = chunks
     .map((c, i) => {
       const label = c.metadata.heading || c.metadata.chapterTitle || 'Section'
-      return `[${i + 1}] ${label}\nURL: ${c.metadata.url}\n${c.metadata.content}`
+      return `[${i + 1}] ${label}\n${c.metadata.content}`
     })
     .join('\n\n')
   const instruction =
@@ -108,7 +108,7 @@ export async function streamBookAnswer(
   const gateway = resolveAudreyAiGateway(bindings)
   const gatewayConfig =
     gateway && gateway.kind === 'chat' ? gateway.config : undefined
-  const workersAiModel = resolveWorkersAiChatModel(bindings.AUDREY_MODEL)
+  const workersAiModel = resolveWorkersAiChatModel(bindings.AUDREY_MODEL, lang)
   if (!gatewayConfig && !(workersAiModel && ai)) {
     const body =
       chunks.length > 0
@@ -163,7 +163,7 @@ export async function streamBookAnswer(
         )
     const textStreamOut = byteStream
       .pipeThrough(openAiChatCompletionsEventStreamToText())
-      .pipeThrough(bookCitationFootnotes(footnotes))
+      .pipeThrough(citationStream(footnotes))
       .pipeThrough(new TextEncoderStream())
 
     return new Response(textStreamOut, {
