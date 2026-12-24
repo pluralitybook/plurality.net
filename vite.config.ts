@@ -24,7 +24,7 @@ export default defineConfig({
     ignorePatterns: ['worker/**', '.astro/**', 'dist/**'],
   },
   staged: {
-    '**/*': 'vp fmt',
+    '**/*': 'vp fmt --no-error-on-unmatched-pattern',
     '*.{ts,tsx,js,jsx}': 'vp lint --fix',
   },
   server: {

@@ -93,10 +93,10 @@ function testAi(chatDeltas: string[], chatRuns: string[] = []) {
   }
 }
 
-void test('AUDREY_MODEL @cf/... generates on the Workers AI binding instead of the stub', async () => {
+void test('AUDREY_MODEL auto generates on the Workers AI binding instead of the stub', async () => {
   const chatRuns: string[] = []
   const env = {
-    AUDREY_MODEL: '@cf/thinkingmachines/inkling-2-small',
+    AUDREY_MODEL: 'auto',
     CF_AI_GATEWAY_ACCOUNT_ID: 'test-account',
     CF_AI_GATEWAY_ID: 'test-gateway',
     AI: testAi(['Plurality is about ', 'augmenting democracy [1].'], chatRuns),
@@ -113,7 +113,21 @@ void test('AUDREY_MODEL @cf/... generates on the Workers AI binding instead of t
     text,
     /\[\^1\]: \[Beyond the Default\]\(https:\/\/plurality\.net\/en\/read\/1-1\/#beyond-the-default\)/,
   )
-  assert.deepEqual(chatRuns, ['@cf/thinkingmachines/inkling-2-small'])
+  assert.deepEqual(chatRuns, ['@cf/google/gemma-4-26b-a4b-it'])
+})
+
+void test('the page lists a cited source once, and never one that the model wrote', async () => {
+  const chatRuns: string[] = []
+  const env = {
+    AUDREY_MODEL: 'auto',
+    AI: testAi(['多元宇宙 [1]。\n\n[^1]: [Wrong](https://exam', 'ple.org/)'], chatRuns),
+    BOOK_VECTORIZE: TEST_VECTORIZE,
+  }
+  const text = await (await streamBookAnswer(env, 'plurality', 'zh')).text()
+  assert.deepEqual(chatRuns, ['@cf/deepseek-ai/deepseek-v4.1-flash-1214'])
+  assert.deepEqual(text.match(/^\[\^\d+\]: .*$/gm), [
+    '[^1]: [Beyond the Default](https://plurality.net/en/read/1-1/#beyond-the-default)',
+  ])
 })
 
 void test('unset AUDREY_MODEL without gateway token still degrades to HTTP 200 retrieval excerpt', async () => {
